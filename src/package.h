@@ -172,6 +172,7 @@ class Package{
     static QSet<QString>* getUnrequiredPackageList();
     static QMap<QString, OutdatedPackageInfo> *getOutdatedStringList();
     static TransactionInfo getTargetUpgradeList(const QString &pkgName = "");
+    static TransactionInfo getTargetReinstallList(const QString &pkgName);
     static QStringList * getTargetRemovalList(const QString &pkgName);
     //static QList<PackageListData> *getForeignPackageList();
     static QList<PackageListData> * parsePackageTuple(const QStringList &packageTuples, QStringList &packageCache);

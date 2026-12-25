@@ -77,15 +77,17 @@ void MainWindow::clearTransactionTreeView()
 {
   removePackagesFromRemoveTransaction();
   removePackagesFromInstallTransaction();
+  removePackagesFromReinstallTransaction();
 }
 
 /*
- * Looks if the Transaction's Remove or Install parent items have any package inside them
+ * Looks if the Transaction's Remove, Install or Reinstall parent items have any package inside them
  */
 bool MainWindow::isThereAPendingTransaction()
 {
   return (getRemoveTransactionParentItem()->hasChildren() ||
-          getInstallTransactionParentItem()->hasChildren());
+          getInstallTransactionParentItem()->hasChildren() ||
+          getReinstallTransactionParentItem()->hasChildren());
 }
 
 /*
@@ -125,6 +127,24 @@ QStandardItem * MainWindow::getInstallTransactionParentItem()
 }
 
 /*
+ * Retrieves the Reinstall parent item of the Transaction treeview
+ */
+QStandardItem * MainWindow::getReinstallTransactionParentItem()
+{
+  QTreeView *tvTransaction =
+      ui->twProperties->widget(ctn_TABINDEX_TRANSACTION)->findChild<QTreeView*>("tvTransaction");
+  QStandardItemModel *sim = qobject_cast<QStandardItemModel *>(tvTransaction->model());
+  QStandardItem *si = 0;
+
+  if(sim)
+  {
+    si = sim->item(2, 0);
+  }
+
+  return si;
+}
+
+/*
  * Inserts the given package into the Remove parent item of the Transaction treeview
  */
 void MainWindow::insertRemovePackageIntoTransaction(const QString &pkgName)
@@ -132,26 +152,22 @@ void MainWindow::insertRemovePackageIntoTransaction(const QString &pkgName)
   QTreeView *tvTransaction =
       ui->twProperties->widget(ctn_TABINDEX_TRANSACTION)->findChild<QTreeView*>("tvTransaction");
   QStandardItem * siRemoveParent = getRemoveTransactionParentItem();
-  QStandardItem * siInstallParent = getInstallTransactionParentItem();
-  QStandardItem * siPackageToRemove = new QStandardItem(IconHelper::getIconRemoveItem(), pkgName);
   QStandardItemModel *sim = qobject_cast<QStandardItemModel *>(siRemoveParent->model());
-  QList<QStandardItem *> foundItems = sim->findItems(pkgName, Qt::MatchRecursive | Qt::MatchExactly);
-
   int slash = pkgName.indexOf("/");
   QString pkg = pkgName.mid(slash+1);
-  siPackageToRemove->setText(pkg);
+  QList<QStandardItem *> foundItems = sim->findItems(pkg, Qt::MatchRecursive | Qt::MatchExactly);
 
   if (foundItems.size() == 0)
   {
-    int slash = pkgName.indexOf("/");
-    QString pkg = pkgName.mid(slash+1);
-    QList<QStandardItem *> aux = sim->findItems(pkg, Qt::MatchRecursive | Qt::MatchExactly);
-
-    if (aux.count() == 0) siRemoveParent->appendRow(siPackageToRemove);
+    QStandardItem * siPackageToRemove = new QStandardItem(IconHelper::getIconRemoveItem(), pkg);
+    siRemoveParent->appendRow(siPackageToRemove);
   }
-  else if (foundItems.size() == 1 && foundItems.at(0)->parent() == siInstallParent)
+  else if (foundItems.size() == 1 && foundItems.at(0)->parent() != siRemoveParent)
   {
-    siInstallParent->removeRow(foundItems.at(0)->row());
+    QStandardItem *existingItem = foundItems.at(0);
+    QStandardItem *parentItem = existingItem->parent();
+    QStandardItem * siPackageToRemove = new QStandardItem(IconHelper::getIconRemoveItem(), pkg);
+    parentItem->removeRow(existingItem->row());
     siRemoveParent->appendRow(siPackageToRemove);
   }
 
@@ -168,24 +184,55 @@ void MainWindow::insertInstallPackageIntoTransaction(const QString &pkgName)
   QTreeView *tvTransaction =
       ui->twProperties->widget(ctn_TABINDEX_TRANSACTION)->findChild<QTreeView*>("tvTransaction");
   QStandardItem * siInstallParent = getInstallTransactionParentItem();
-  QStandardItem * siPackageToInstall = new QStandardItem(IconHelper::getIconInstallItem(), pkgName);
-  QStandardItem * siRemoveParent = getRemoveTransactionParentItem();
   QStandardItemModel *sim = qobject_cast<QStandardItemModel *>(siInstallParent->model());
-  QList<QStandardItem *> foundItems = sim->findItems(pkgName, Qt::MatchRecursive | Qt::MatchExactly);
+  int slash = pkgName.indexOf("/");
+  QString pkg = pkgName.mid(slash+1);
+  QList<QStandardItem *> foundItems = sim->findItems(pkg, Qt::MatchRecursive | Qt::MatchExactly);
 
   if (foundItems.size() == 0)
   {
-    int slash = pkgName.indexOf("/");
-    QString pkg = pkgName.mid(slash+1);
-    QList<QStandardItem *> aux = sim->findItems(pkg, Qt::MatchRecursive | Qt::MatchExactly);
-
-    if (aux.count() > 0) siRemoveParent->removeRow(aux.at(0)->row());
+    QStandardItem * siPackageToInstall = new QStandardItem(IconHelper::getIconInstallItem(), pkg);
     siInstallParent->appendRow(siPackageToInstall);
   }
-  else if (foundItems.size() == 1 && foundItems.at(0)->parent() == siRemoveParent)
+  else if (foundItems.size() == 1 && foundItems.at(0)->parent() != siInstallParent)
   {
-    siRemoveParent->removeRow(foundItems.at(0)->row());
+    QStandardItem *existingItem = foundItems.at(0);
+    QStandardItem *parentItem = existingItem->parent();
+    QStandardItem * siPackageToInstall = new QStandardItem(IconHelper::getIconInstallItem(), pkg);
+    parentItem->removeRow(existingItem->row());
     siInstallParent->appendRow(siPackageToInstall);
+  }
+
+  //ui->twProperties->setCurrentIndex(ctn_TABINDEX_TRANSACTION);
+  tvTransaction->expandAll();
+  changeTransactionActionsState();
+}
+
+/*
+ * Inserts the given package into the Reinstall parent item of the Transaction treeview
+ */
+void MainWindow::insertReinstallPackageIntoTransaction(const QString &pkgName)
+{
+  QTreeView *tvTransaction =
+      ui->twProperties->widget(ctn_TABINDEX_TRANSACTION)->findChild<QTreeView*>("tvTransaction");
+  QStandardItem * siReinstallParent = getReinstallTransactionParentItem();
+  QStandardItemModel *sim = qobject_cast<QStandardItemModel *>(siReinstallParent->model());
+  int slash = pkgName.indexOf("/");
+  QString pkg = pkgName.mid(slash+1);
+  QList<QStandardItem *> foundItems = sim->findItems(pkg, Qt::MatchRecursive | Qt::MatchExactly);
+
+  if (foundItems.size() == 0)
+  {
+    QStandardItem * siPackageToReinstall = new QStandardItem(IconHelper::getIconReinstall(), pkg);
+    siReinstallParent->appendRow(siPackageToReinstall);
+  }
+  else if (foundItems.size() == 1 && foundItems.at(0)->parent() != siReinstallParent)
+  {
+    QStandardItem *existingItem = foundItems.at(0);
+    QStandardItem *parentItem = existingItem->parent();
+    QStandardItem * siPackageToReinstall = new QStandardItem(IconHelper::getIconReinstall(), pkg);
+    parentItem->removeRow(existingItem->row());
+    siReinstallParent->appendRow(siPackageToReinstall);
   }
 
   //ui->twProperties->setCurrentIndex(ctn_TABINDEX_TRANSACTION);
@@ -210,6 +257,16 @@ void MainWindow::removePackagesFromInstallTransaction()
 {
   QStandardItem * siInstall = getInstallTransactionParentItem();
   siInstall->removeRows(0, siInstall->rowCount());
+  changeTransactionActionsState();
+}
+
+/*
+ * Removes all packages from the Reinstall parent item of the Transaction treeview
+ */
+void MainWindow::removePackagesFromReinstallTransaction()
+{
+  QStandardItem * siReinstall = getReinstallTransactionParentItem();
+  siReinstall->removeRows(0, siReinstall->rowCount());
   changeTransactionActionsState();
 }
 
@@ -250,6 +307,23 @@ QString MainWindow::getTobeInstalledPackages()
   for(int c=0; c < siInstall->rowCount(); c++)
   {
     res += siInstall->child(c)->text() + " ";
+  }
+
+  res = res.trimmed();
+  return res;
+}
+
+/*
+ * Retrieves the list of all packages scheduled to be reinstalled
+ */
+QString MainWindow::getTobeReinstalledPackages()
+{
+  QStandardItem * siReinstall = getReinstallTransactionParentItem();
+  QString res;
+
+  for(int c=0; c < siReinstall->rowCount(); c++)
+  {
+    res += siReinstall->child(c)->text() + " ";
   }
 
   res = res.trimmed();
@@ -307,6 +381,39 @@ void MainWindow::insertIntoInstallPackage()
 
     insertInstallPackageIntoTransaction(package->name);
   }
+}
+
+/*
+ * Inserts the current selected packages for reinstallation into the Transaction Treeview
+ */
+void MainWindow::insertIntoReinstallPackage()
+{
+  qApp->processEvents();
+  QModelIndexList selectedRows = ui->tvPackages->selectionModel()->selectedRows();
+
+  foreach(QModelIndex item, selectedRows)
+  {
+    const PackageRepository::PackageData*const package = m_packageModel->getData(item);
+    if (package == NULL) {
+      assert(false);
+      continue;
+    }
+
+    if (package->installed())
+      insertReinstallPackageIntoTransaction(package->name);
+  }
+}
+
+/*
+ * Searches in Reinstall Transaction queue for the given package
+ */
+bool MainWindow::isPackageInReinstallTransaction(const QString &pkgName)
+{
+  QStandardItem * siReinstallParent = getReinstallTransactionParentItem();
+  QStandardItemModel *sim = qobject_cast<QStandardItemModel *>(siReinstallParent->model());
+  QList<QStandardItem *> foundItems = sim->findItems(pkgName, Qt::MatchRecursive | Qt::MatchExactly);
+
+  return (foundItems.size() > 0);
 }
 
 /*
@@ -504,6 +611,7 @@ void MainWindow::tvTransactionSelectionChanged(const QItemSelection&, const QIte
 {
   tvTransactionAdjustItemText(getRemoveTransactionParentItem());
   tvTransactionAdjustItemText(getInstallTransactionParentItem());
+  tvTransactionAdjustItemText(getReinstallTransactionParentItem());
 }
 
 /*
@@ -519,6 +627,7 @@ void MainWindow::tvTransactionRowsChanged(const QModelIndex& parent)
 
   QStandardItem * itemRemove = getRemoveTransactionParentItem();
   QStandardItem * itemInstall = getInstallTransactionParentItem();
+  QStandardItem * itemReinstall = getReinstallTransactionParentItem();
 
   if (item == itemRemove)
   {
@@ -538,11 +647,21 @@ void MainWindow::tvTransactionRowsChanged(const QModelIndex& parent)
     }
     else itemInstall->setText(StrConstants::getTransactionInstallText());
   }
+  else if (item == itemReinstall)
+  {
+    if (item->rowCount() > 0)
+    {
+      itemReinstall->setText(StrConstants::getTransactionReinstallText() + " (" + count + ")");
+      tvTransactionAdjustItemText(itemReinstall);
+    }
+    else itemReinstall->setText(StrConstants::getTransactionReinstallText());
+  }
 
   int lToInstall=itemInstall->rowCount();
   int lToRemove=itemRemove->rowCount();
+  int lToReinstall=itemReinstall->rowCount();
 
-  if (lToInstall > 0 || lToRemove > 0)
+  if (lToInstall > 0 || lToRemove > 0 || lToReinstall > 0)
   {
     QString newText=StrConstants::getTabTransactionName() + QLatin1String(" (");
 
@@ -550,6 +669,8 @@ void MainWindow::tvTransactionRowsChanged(const QModelIndex& parent)
       newText += QLatin1String("+") + QString::number(lToInstall);
     if (lToRemove > 0)
       newText += QLatin1String("-") + QString::number(lToRemove);
+    if (lToReinstall > 0)
+      newText += QLatin1String("~") + QString::number(lToReinstall);
 
     newText += QLatin1String(")");
     ui->twProperties->setTabText(ctn_TABINDEX_TRANSACTION, newText);
@@ -593,6 +714,9 @@ void MainWindow::onPressDelete()
     }
     else if(tvTransaction->currentIndex() == getInstallTransactionParentItem()->index()){
       removePackagesFromInstallTransaction();
+    }
+    else if(tvTransaction->currentIndex() == getReinstallTransactionParentItem()->index()){
+      removePackagesFromReinstallTransaction();
     }
     else
     {
@@ -705,11 +829,15 @@ void MainWindow::prepareSystemUpgrade()
 void MainWindow::prepareTargetUpgradeList(const QString& pkgName, CommandExecuting type)
 {
   QFuture<TransactionInfo> f;
-  f = QtConcurrent::run(getTargetUpgradeList, pkgName);
+  if (type == ectn_REINSTALL)
+    f = QtConcurrent::run(getTargetReinstallList, pkgName);
+  else
+    f = QtConcurrent::run(getTargetUpgradeList, pkgName);
 
   disconnect(&g_fwTargetUpgradeList, SIGNAL(finished()), this, SLOT(doInstall()));
   disconnect(&g_fwTargetUpgradeList, SIGNAL(finished()), this, SLOT(doRemoveAndInstall()));
   disconnect(&g_fwTargetUpgradeList, SIGNAL(finished()), this, SLOT(doSystemUpgrade()));
+  disconnect(&g_fwTargetUpgradeList, SIGNAL(finished()), this, SLOT(doReinstall()));
 
   if (type == ectn_INSTALL)
   {
@@ -718,6 +846,14 @@ void MainWindow::prepareTargetUpgradeList(const QString& pkgName, CommandExecuti
     ui->actionCancel->setEnabled(false);
 
     connect(&g_fwTargetUpgradeList, SIGNAL(finished()), this, SLOT(doInstall()));
+  }
+  else if (type == ectn_REINSTALL)
+  {
+    toggleSystemActions(false);
+    ui->actionCommit->setEnabled(false);
+    ui->actionCancel->setEnabled(false);
+
+    connect(&g_fwTargetUpgradeList, SIGNAL(finished()), this, SLOT(doReinstall()));
   }
   else if (type == ectn_REMOVE_INSTALL)
   {
@@ -1157,6 +1293,107 @@ void MainWindow::doInstall()
 }
 
 /*
+ * Prepares the Reinstall transaction information
+ */
+void MainWindow::doPreReinstall()
+{
+  QString listOfTargets = getTobeReinstalledPackages();
+  prepareTargetUpgradeList(listOfTargets, ectn_REINSTALL);
+}
+
+/*
+ * Reinstalls ALL the packages selected by the user with "xbps-install -f" !
+ */
+void MainWindow::doReinstall()
+{
+  clearTabOutput();
+  writeToTabOutput(QLatin1String("<b>") + StrConstants::getCollectingTransactionData() +
+                         QLatin1String("</b><br>"), ectn_DONT_TREAT_URL_LINK);
+  qApp->processEvents();
+
+  m_progressWidget->setRange(0, 100);
+  QString listOfTargets = getTobeReinstalledPackages();
+
+  TransactionInfo ti = g_fwTargetUpgradeList.result();
+  QStringList *targets = ti.packages;
+
+  if (targets->count() == 0)
+  {
+    QMessageBox::critical( 0, StrConstants::getApplicationName(),
+                           StrConstants::getPkgNotAvailable());
+    enableTransactionActions();
+    return;
+  }
+
+  QString list;
+  QString ds = ti.sizeToDownload;
+
+  if (ti.sizeToDownload == "0") ds = "0.00 Bytes";
+
+  TransactionDialog question(this);
+
+  foreach(QString target, *targets)
+  {
+    list = list + StrConstants::getReinstall() + " " + target + "\n";
+  }
+
+  if(targets->count()==1)
+  {
+    question.setText(StrConstants::getReinstallPackage() +
+                          "\n\n" + StrConstants::getTotalDownloadSize().arg(ds).remove(" KB"));
+  }
+  else if (targets->count() > 1)
+    question.setText(StrConstants::getReinstallPackages(targets->count()) +
+                     "\n\n" + StrConstants::getTotalDownloadSize().arg(ds).remove(" KB"));
+
+  question.setWindowTitle(StrConstants::getConfirmation());
+  question.setInformativeText(StrConstants::getConfirmationQuestion());
+  question.setDetailedText(list);
+
+  writeToTabOutput(QLatin1String("<b>") + StrConstants::getCommandFinishedOK() +
+                       QLatin1String("</b><br>"), ectn_DONT_TREAT_URL_LINK);
+
+  int result = question.exec();
+
+  if(result == QDialogButtonBox::Yes || result == QDialogButtonBox::AcceptRole)
+  {
+    if (!doRemovePacmanLockFile()) return;
+
+    disableTransactionButtons();
+    disableTransactionActions();
+    clearTabOutput();
+
+    m_xbpsExec = new XBPSExec();
+    if (m_debugInfo)
+      m_xbpsExec->setDebugMode(true);
+
+    QObject::connect(m_xbpsExec, SIGNAL( finished ( int, QProcess::ExitStatus )),
+                     this, SLOT( xbpsProcessFinished(int, QProcess::ExitStatus) ));
+
+    QObject::connect(m_xbpsExec, SIGNAL(percentage(int)), this, SLOT(incrementPercentage(int)));
+    QObject::connect(m_xbpsExec, SIGNAL(textToPrintExt(QString)), this, SLOT(outputText(QString)));
+    QObject::connect(m_xbpsExec, SIGNAL(commandToExecInQTermWidget(QString)),
+                     this, SLOT(onExecCommandInTabTerminal(QString)));
+
+    if (result == QDialogButtonBox::Yes)
+    {
+      m_commandExecuting = ectn_REINSTALL;
+      m_xbpsExec->doReinstall(listOfTargets);
+    }
+    else if (result == QDialogButtonBox::AcceptRole)
+    {
+      m_commandExecuting = ectn_RUN_IN_TERMINAL;
+      m_xbpsExec->doReinstallInTerminal(listOfTargets);
+    }
+  }
+  else
+  {
+    m_commandExecuting = ectn_NONE;
+    enableTransactionActions();
+  }
+}
+
+/*
  * If the Pacman lock file exists ("/var/run/pacman.lck"), removes it!
  */
 bool MainWindow::doRemovePacmanLockFile()
@@ -1350,6 +1587,7 @@ void MainWindow::toggleTransactionActions(const bool value)
   }
 
   ui->actionInstall->setEnabled(value);
+  ui->actionReinstall->setEnabled(value);
   m_actionInstallPacmanUpdates->setEnabled(value);
   ui->actionRemoveTransactionItem->setEnabled(value);
   ui->actionRemoveTransactionItems->setEnabled(value);
@@ -1420,8 +1658,22 @@ void MainWindow::commitTransaction()
 {
   if (!isInternetAvailable()) return;
 
+  //Are there any reinstall actions to be commited?
+  if(getReinstallTransactionParentItem()->rowCount() > 0)
+  {
+    if(getRemoveTransactionParentItem()->rowCount() > 0 && getInstallTransactionParentItem()->rowCount() > 0)
+      m_commandQueued = ectn_REMOVE_INSTALL;
+    else if(getRemoveTransactionParentItem()->rowCount() > 0)
+      m_commandQueued = ectn_REMOVE;
+    else if(getInstallTransactionParentItem()->rowCount() > 0)
+      m_commandQueued = ectn_INSTALL;
+    else
+      m_commandQueued = ectn_NONE;
+
+    doPreReinstall();
+  }
   //Are there any remove actions to be commited?
-  if(getRemoveTransactionParentItem()->rowCount() > 0 && getInstallTransactionParentItem()->rowCount() > 0)
+  else if(getRemoveTransactionParentItem()->rowCount() > 0 && getInstallTransactionParentItem()->rowCount() > 0)
   {
     doPreRemoveAndInstall();
   }
@@ -1475,6 +1727,33 @@ void MainWindow::xbpsProcessFinished(int exitCode, QProcess::ExitStatus exitStat
   {
     writeToTabOutput("<br><b>" +
                      StrConstants::getCommandFinishedWithErrors() + "</b><br>");
+  }
+
+  if (exitCode != 0 && m_commandExecuting == ectn_REINSTALL)
+    m_commandQueued = ectn_NONE;
+
+  if (m_commandExecuting == ectn_REINSTALL &&
+      (exitCode == 0 || exitCode == 255) && exitStatus == QProcess::NormalExit)
+  {
+    CommandExecuting queued = m_commandQueued;
+    m_commandQueued = ectn_NONE;
+    removePackagesFromReinstallTransaction();
+
+    if (queued == ectn_REMOVE_INSTALL)
+    {
+      doPreRemoveAndInstall();
+      return;
+    }
+    else if (queued == ectn_REMOVE)
+    {
+      doRemove();
+      return;
+    }
+    else if (queued == ectn_INSTALL)
+    {
+      doPreInstall();
+      return;
+    }
   }
 
   if(m_commandQueued == ectn_INSTALL)
@@ -1546,6 +1825,7 @@ void MainWindow::xbpsProcessFinished(int exitCode, QProcess::ExitStatus exitStat
 
   if (exitCode != 0)
   {
+    m_commandQueued = ectn_NONE;
     resetTransaction();
   }
 }

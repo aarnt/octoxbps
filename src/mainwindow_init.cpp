@@ -422,9 +422,12 @@ void MainWindow::initTabTransaction()
                                                    StrConstants::getTransactionRemoveText());
   QStandardItem *siToBeInstalled = new QStandardItem(IconHelper::getIconToInstall(),
                                                      StrConstants::getTransactionInstallText());
+  QStandardItem *siToBeReinstalled = new QStandardItem(IconHelper::getIconReinstall(),
+                                                       StrConstants::getTransactionReinstallText());
 
   m_modelTransaction->appendRow(siToBeRemoved);
   m_modelTransaction->appendRow(siToBeInstalled);
+  m_modelTransaction->appendRow(siToBeReinstalled);
 
   gridLayoutX->addWidget(tvTransaction, 0, 0, 1, 1);
   tvTransaction->setModel(m_modelTransaction);
@@ -751,6 +754,7 @@ void MainWindow::initActions()
   connect(ui->actionSystemUpgrade, SIGNAL(triggered()), this, SLOT(doPreSystemUpgrade()));
   connect(ui->actionRemove, SIGNAL(triggered()), this, SLOT(insertIntoRemovePackage()));
   connect(ui->actionInstall, SIGNAL(triggered()), this, SLOT(insertIntoInstallPackage()));
+  connect(ui->actionReinstall, SIGNAL(triggered()), this, SLOT(insertIntoReinstallPackage()));
   connect(ui->actionFindFileInPackage, SIGNAL(triggered()), this, SLOT(findFileInPackage()));
   connect(ui->actionCommit, SIGNAL(triggered()), this, SLOT(commitTransaction()));
   connect(ui->actionCancel, SIGNAL(triggered()), this, SLOT(cancelTransaction()));
@@ -778,6 +782,7 @@ void MainWindow::initActions()
   ui->actionExit->setIcon(IconHelper::getIconExit());
   ui->actionSystemUpgrade->setIcon(IconHelper::getIconSystemUpgrade());
   ui->actionInstall->setIcon(IconHelper::getIconInstallItem());
+  ui->actionReinstall->setIcon(IconHelper::getIconReinstall());
   ui->actionRemove->setIcon(IconHelper::getIconRemoveItem());
   ui->actionGetNews->setIcon(IconHelper::getIconGetNews());
   ui->actionCollapseItem->setIcon(IconHelper::getIconCollapse());

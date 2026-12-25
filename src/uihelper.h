@@ -106,6 +106,13 @@ public:
       return QIcon(":/resources/images/toinstall.png");
   }
 
+  static QIcon getIconReinstall(){
+    if (WMHelper::isKDERunning())
+      return QIcon::fromTheme("view-refresh", QIcon(":/resources/images/toreinstall.png"));
+    else
+      return QIcon(":/resources/images/toreinstall.png");
+  }
+
   static QIcon getIconTerminal(){
     if (WMHelper::isKDERunning())
       return QIcon::fromTheme("utilities-terminal", QIcon(":/resources/images/terminal.png"));

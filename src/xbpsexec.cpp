@@ -470,6 +470,10 @@ void XBPSExec::onStarted()
   {
     prepareTextToPrint("<b>" + StrConstants::getInstallingPackages() + "</b><br><br>", ectn_DONT_TREAT_STRING, ectn_DONT_TREAT_URL_LINK);
   }
+  else if (m_commandExecuting == ectn_REINSTALL)
+  {
+    prepareTextToPrint("<b>" + StrConstants::getReinstallingPackages() + "</b><br><br>", ectn_DONT_TREAT_STRING, ectn_DONT_TREAT_URL_LINK);
+  }
   else if (m_commandExecuting == ectn_REMOVE_INSTALL)
   {
     prepareTextToPrint("<b>" + StrConstants::getRemovingAndInstallingPackages() + "</b><br><br>", ectn_DONT_TREAT_STRING, ectn_DONT_TREAT_URL_LINK);
@@ -592,6 +596,37 @@ void XBPSExec::doInstallInTerminal(const QString &listOfPackages)
 {
   m_lastCommandList.clear();
   m_lastCommandList.append(UnixCommand::getXBPSInstallBin() + " " + listOfPackages + ";");
+
+  m_lastCommandList.append("echo -e;");
+  m_lastCommandList.append("read -n 1 -p \"" + StrConstants::getPressAnyKey() + "\"");
+
+  m_commandExecuting = ectn_RUN_IN_TERMINAL;
+  m_unixCommand->runCommandInTerminal(m_lastCommandList);
+}
+
+/*
+ * Calls xbps to reinstall given packages and returns output to UI
+ */
+void XBPSExec::doReinstall(const QString &listOfPackages)
+{
+  QString command = UnixCommand::getXBPSInstallBin() + " -f -y " + listOfPackages;
+  m_lastCommandList.clear();
+  m_lastCommandList.append(UnixCommand::getXBPSInstallBin() + " -f " + listOfPackages + ";");
+
+  m_lastCommandList.append("echo -e;");
+  m_lastCommandList.append("read -n 1 -p \"" + StrConstants::getPressAnyKey() + "\"");
+
+  m_commandExecuting = ectn_REINSTALL;
+  m_unixCommand->executeCommand(command);
+}
+
+/*
+ * Calls xbps to reinstall given packages inside a terminal
+ */
+void XBPSExec::doReinstallInTerminal(const QString &listOfPackages)
+{
+  m_lastCommandList.clear();
+  m_lastCommandList.append(UnixCommand::getXBPSInstallBin() + " -f " + listOfPackages + ";");
 
   m_lastCommandList.append("echo -e;");
   m_lastCommandList.append("read -n 1 -p \"" + StrConstants::getPressAnyKey() + "\"");
