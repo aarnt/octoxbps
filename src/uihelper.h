@@ -107,10 +107,7 @@ public:
   }
 
   static QIcon getIconReinstall(){
-    if (WMHelper::isKDERunning())
-      return QIcon::fromTheme("view-refresh", QIcon(":/resources/images/refresh.png"));
-    else
-      return QIcon(":/resources/images/refresh.png");
+    return QIcon(":/resources/images/toreinstall.png");
   }
 
   static QIcon getIconTerminal(){

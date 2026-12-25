@@ -99,6 +99,8 @@ bool TreeViewPackagesItemDelegate::helpEvent ( QHelpEvent *event, QAbstractItemV
       if (si->icon().pixmap(22, 22).toImage() ==
           IconHelper::getIconInstallItem().pixmap(22, 22).toImage() ||
           si->icon().pixmap(22, 22).toImage() ==
+          IconHelper::getIconReinstall().pixmap(22, 22).toImage() ||
+          si->icon().pixmap(22, 22).toImage() ==
           IconHelper::getIconRemoveItem().pixmap(22, 22).toImage())
       {
         gPoint = tvTransaction->mapToGlobal(event->pos());
