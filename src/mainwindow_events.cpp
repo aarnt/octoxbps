@@ -315,7 +315,11 @@ void MainWindow::keyReleaseEvent(QKeyEvent* ke)
                                     ke->key() == Qt::Key_Home || ke->key() == Qt::Key_End ||
                                     ke->key() == Qt::Key_PageUp || ke->key() == Qt::Key_PageDown))
   {
-    clearTabsInfoOrFiles();
+    if (ui->twProperties->currentIndex() == ctn_TABINDEX_INFORMATION)
+      refreshTabInfo(false, false);
+    else
+      clearTabsInfoOrFiles();
+
     ui->tvPackages->setFocus();
   }
   else if (ui->tvPackages->hasFocus() && ke->key() == Qt::Key_Space)

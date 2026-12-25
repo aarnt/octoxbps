@@ -863,8 +863,20 @@ void MainWindow::refreshTabInfo(bool clearContents, bool neverQuit)
      (ui->twProperties->currentIndex() != ctn_TABINDEX_INFORMATION || !isPropertiesTabWidgetVisible() || !m_initializationCompleted)) return;
 
   QItemSelectionModel*const selectionModel = ui->tvPackages->selectionModel();
-  if (clearContents || selectionModel == NULL ||
-      selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).count() == 0)
+  QModelIndex item;
+
+  if (selectionModel != NULL &&
+      selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).count() > 0)
+  {
+    item = selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).first();
+  }
+  else if (ui->tvPackages->currentIndex().isValid())
+  {
+    item = m_packageModel->index(ui->tvPackages->currentIndex().row(),
+                                 PackageModel::ctn_PACKAGE_NAME_COLUMN, QModelIndex());
+  }
+
+  if (clearContents || selectionModel == NULL || !item.isValid())
   {
     QTextBrowser *text =
         ui->twProperties->widget(ctn_TABINDEX_INFORMATION)->findChild<QTextBrowser*>("textBrowser");
@@ -878,7 +890,6 @@ void MainWindow::refreshTabInfo(bool clearContents, bool neverQuit)
     return;
   }
 
-  QModelIndex item = selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).first();
   const PackageRepository::PackageData*const package = m_packageModel->getData(item);
   if (package == NULL) {
     assert(false);
@@ -1191,6 +1202,9 @@ void MainWindow::reapplyPackageFilter()
     QModelIndex mi = m_packageModel->index(0, PackageModel::ctn_PACKAGE_NAME_COLUMN, QModelIndex());
     ui->tvPackages->setCurrentIndex(mi);
     ui->tvPackages->scrollTo(mi);
+
+    if (ui->twProperties->currentIndex() == ctn_TABINDEX_INFORMATION)
+      refreshTabInfo(false, false);
   }
   //If we are using "Search By file...
   else
