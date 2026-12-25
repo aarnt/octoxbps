@@ -46,6 +46,7 @@
 #include <QFileDialog>
 #include <QHash>
 #include <QElapsedTimer>
+#include <QTimer>
 #include <QToolTip>
 #include <QFutureWatcher>
 #include <QActionGroup>
@@ -74,6 +75,9 @@ MainWindow::MainWindow(QWidget *parent) :
   m_numberOfOutdatedPackages = 0;
   m_debugInfo = false;
   m_time = new QElapsedTimer();
+  m_infoTabRefreshTimer = new QTimer(this);
+  m_infoTabRefreshTimer->setSingleShot(true);
+  connect(m_infoTabRefreshTimer, SIGNAL(timeout()), this, SLOT(refreshTabInfoDeferred()));
   m_unrequiredPackageList = NULL;
   m_foreignPackageList = NULL;
   m_unixCommand = nullptr;

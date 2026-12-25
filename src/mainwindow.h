@@ -39,6 +39,7 @@ class QStandardItemModel;
 class QStandardItem;
 class QModelIndex;
 class QElapsedTimer;
+class QTimer;
 class QLabel;
 class QComboBox;
 class QListView;
@@ -177,6 +178,9 @@ private:
 
   //This is a means for measuring the program's speed at some tasks
   QElapsedTimer *m_time;
+
+  //Delays Info tab refresh while user types in the filter line edit
+  QTimer *m_infoTabRefreshTimer;
 
   QAction *m_dummyAction;
   QAction *m_actionInstallPacmanUpdates;
@@ -372,6 +376,7 @@ private slots:
   //TabWidget methods
   void refreshTabInfo(QString pkgName);
   void refreshTabInfo(bool clearContents=false, bool neverQuit=false);
+  void refreshTabInfoDeferred();
   void refreshTabFiles(bool clearContents=false, bool neverQuit=false);
   void onDoubleClickPackageList();
   void changedTabIndex();
