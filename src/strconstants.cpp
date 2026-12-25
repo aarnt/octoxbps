@@ -457,6 +457,10 @@ QString StrConstants::getWarnTransactionAborted() {
   return QObject::tr("Transaction aborted due to unresolved dependencies.");
 }
 
+QString StrConstants::getWarnTransactionConflicts() {
+  return QObject::tr("Transaction aborted due to conflicting packages.");
+}
+
 QString StrConstants::getNoNewUpdatesAvailable(){
   return QObject::tr("There are no new updates available!");
 }

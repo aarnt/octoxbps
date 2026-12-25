@@ -61,7 +61,7 @@ public:
   static bool cleanXBPSCache();
 
   static QByteArray performQuery(const QStringList args);
-  static QByteArray performQuery(const QString &args);
+  static QByteArray performQuery(const QString &args, QString *errorText = 0);
   static QByteArray getRemotePackageList(const QString &searchString, bool useCommentSearch = true);
   static QByteArray getUnrequiredPackageList();
   static QByteArray getOutdatedPackageList();
@@ -72,7 +72,7 @@ public:
   static QString getPackageByFilePath(const QString &filePath);
   static QStringList getFilePathSuggestions(const QString &file);
 
-  static QByteArray getTargetUpgradeList(const QString &pkgName = "");
+  static QByteArray getTargetUpgradeList(const QString &pkgName = "", QString *errorText = 0);
   static QByteArray getTargetRemovalList(const QString &pkgName);
   static QByteArray getFieldFromLocalPackage(const QString &field, const QString &pkgName);
   static QByteArray getFieldFromRemotePackage(const QString &field, const QString &pkgName);

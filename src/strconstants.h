@@ -133,6 +133,7 @@ public:
   static QString getRemovePackages(int removePackagesCount);
   static QString getWarnHoldPkgFound() ;
   static QString getWarnTransactionAborted() ;
+  static QString getWarnTransactionConflicts();
   static QString getNoNewUpdatesAvailable();
   static QString getOneNewUpdate();
   static QString getNewUpdates(int newUpdatesCount);
