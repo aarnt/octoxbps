@@ -33,6 +33,7 @@
 #include "src/ui/octoxbpstabinfo.h"
 
 #include <QTimer>
+#include <QSignalBlocker>
 #include <QLabel>
 #include <QProgressBar>
 #include <QComboBox>
@@ -928,15 +929,6 @@ void MainWindow::refreshTabInfo(bool clearContents, bool neverQuit)
 }
 
 /*
- * Refreshes the Info tab after the user stops typing in the filter line edit
- */
-void MainWindow::refreshTabInfoDeferred()
-{
-  if (ui->twProperties->currentIndex() == ctn_TABINDEX_INFORMATION)
-    refreshTabInfo(false, false);
-}
-
-/*
  * Re-populates the treeview which contains the file list of selected package (tab TWO)
  */
 void MainWindow::refreshTabFiles(bool clearContents, bool neverQuit)
@@ -1207,13 +1199,14 @@ void MainWindow::reapplyPackageFilter()
     if (numPkgs == 0)
       tvPackagesSelectionChanged(QItemSelection(),QItemSelection());
 
+    QSignalBlocker blocker(ui->tvPackages->selectionModel());
     ui->tvPackages->selectionModel()->clear();
     QModelIndex mi = m_packageModel->index(0, PackageModel::ctn_PACKAGE_NAME_COLUMN, QModelIndex());
     ui->tvPackages->setCurrentIndex(mi);
     ui->tvPackages->scrollTo(mi);
 
     if (ui->twProperties->currentIndex() == ctn_TABINDEX_INFORMATION)
-      m_infoTabRefreshTimer->start(200);
+      refreshTabInfo(false, false);
   }
   //If we are using "Search By file...
   else

@@ -316,7 +316,7 @@ void MainWindow::keyReleaseEvent(QKeyEvent* ke)
                                     ke->key() == Qt::Key_PageUp || ke->key() == Qt::Key_PageDown))
   {
     if (ui->twProperties->currentIndex() == ctn_TABINDEX_INFORMATION)
-      m_infoTabRefreshTimer->start(200);
+      refreshTabInfo(false, false);
     else
       clearTabsInfoOrFiles();
 
