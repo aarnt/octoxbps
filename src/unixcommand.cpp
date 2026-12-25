@@ -148,7 +148,7 @@ QByteArray UnixCommand::performQuery(const QStringList args)
  * Performs a pacman query
  * Overloaded with QString parameter
  */
-QByteArray UnixCommand::performQuery(const QString &args)
+QByteArray UnixCommand::performQuery(const QString &args, QString *errorText)
 {
   QByteArray result("");
   QProcess pacman;
@@ -166,6 +166,8 @@ QByteArray UnixCommand::performQuery(const QString &args)
   pacman.start("/usr/bin/xbps-" + command, sl);
   pacman.waitForFinished();
   result = pacman.readAllStandardOutput();
+  if (errorText != 0)
+    *errorText = QString::fromUtf8(pacman.readAllStandardError());
   pacman.close();
   return result;
 }
@@ -328,7 +330,7 @@ QStringList UnixCommand::getFilePathSuggestions(const QString &file)
 /*
  * Retrieves the list of targets needed to update the entire system or a given package
  */
-QByteArray UnixCommand::getTargetUpgradeList(const QString &pkgName)
+QByteArray UnixCommand::getTargetUpgradeList(const QString &pkgName, QString *errorText)
 {
   QString args;
   QByteArray res = "";
@@ -336,7 +338,7 @@ QByteArray UnixCommand::getTargetUpgradeList(const QString &pkgName)
   if(!pkgName.isEmpty())
   {
     args = "install -n -Rs " + pkgName;
-    res = performQuery(args);
+    res = performQuery(args, errorText);
   }
   else //pkg upgrade
   {

@@ -1082,8 +1082,17 @@ void MainWindow::doInstall()
 
   if (targets->count() == 0)
   {
-    QMessageBox::critical( 0, StrConstants::getApplicationName(),
-                           StrConstants::getPkgNotAvailable());
+    if (ti.errorText.contains("CONFLICT", Qt::CaseInsensitive) ||
+        ti.errorText.contains("conflicting packages", Qt::CaseInsensitive))
+    {
+      QMessageBox::critical( 0, StrConstants::getApplicationName(),
+                             StrConstants::getWarnTransactionConflicts());
+    }
+    else
+    {
+      QMessageBox::critical( 0, StrConstants::getApplicationName(),
+                             StrConstants::getPkgNotAvailable());
+    }
     enableTransactionActions();
     return;
   }

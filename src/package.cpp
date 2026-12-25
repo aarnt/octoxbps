@@ -276,7 +276,8 @@ QMap<QString, OutdatedPackageInfo> *Package::getOutdatedStringList()
  */
 TransactionInfo Package::getTargetUpgradeList(const QString &pkgName)
 {
-  QString targets = UnixCommand::getTargetUpgradeList(pkgName);
+  QString errorText;
+  QString targets = UnixCommand::getTargetUpgradeList(pkgName, &errorText);
   QString pkg;
   QStringList infoTuples = targets.split(QRegularExpression("\\n"), Qt::SkipEmptyParts);
   TransactionInfo res;
@@ -318,6 +319,7 @@ TransactionInfo Package::getTargetUpgradeList(const QString &pkgName)
   }
 
   res.sizeToDownload = strSum;
+  res.errorText = errorText;
   res.packages->sort();
   return res;
 }

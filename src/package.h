@@ -121,6 +121,7 @@ struct TransactionInfo{
   QStringList *packages;
   QString sizeToInstall;
   QString sizeToDownload;
+  QString errorText;
 };
 
 struct OutdatedPackageInfo{
