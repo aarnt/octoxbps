@@ -37,6 +37,7 @@ typedef std::pair<QString, QStringList*> GroupMemberPair;
 
 inline QFutureWatcher<QString> g_fwToolTip;
 inline QFutureWatcher<QString> g_fwToolTipInfo;
+inline QFutureWatcher<QString> g_fwTabInfo;
 inline QFutureWatcher<QList<PackageListData> *> g_fwXBPS;
 //inline QFutureWatcher<QList<PackageListData> *> g_fwForeignPacman;
 inline QFutureWatcher<QSet<QString> *> g_fwUnrequiredXBPS;
@@ -49,6 +50,8 @@ inline QFutureWatcher<QString> g_fwPackageOwnsFile;
 inline QFutureWatcher<TransactionInfo> g_fwTargetUpgradeList;
 
 QString showPackageInformation(QString pkgName);
+QString getTabInfoHtml(PackageRepository::PackageData package,
+                       QMap<QString, OutdatedPackageInfo> outdatedPackages);
 TransactionInfo getTargetUpgradeList(const QString &pkgName);
 QList<PackageListData> * searchPkgPackages();
 QSet<QString> * searchUnrequiredXBPSPackages();

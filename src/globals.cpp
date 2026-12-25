@@ -20,6 +20,7 @@
 
 #include "globals.h"
 #include "mainwindow.h"
+#include "src/ui/octoxbpstabinfo.h"
 
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentMap>
@@ -58,6 +59,15 @@ QString showPackageInformation(QString pkgName)
   }
 
   return desc;
+}
+
+/*
+ * Builds the Info tab HTML for a package in a worker thread
+ */
+QString getTabInfoHtml(PackageRepository::PackageData package,
+                       QMap<QString, OutdatedPackageInfo> outdatedPackages)
+{
+  return OctoXBPSTabInfo::formatTabInfo(package, outdatedPackages);
 }
 
 /*
