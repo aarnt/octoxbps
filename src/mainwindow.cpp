@@ -63,6 +63,7 @@ MainWindow::MainWindow(QWidget *parent) :
   m_callSystemUpgrade = false;
   m_callSystemUpgradeNoConfirm = false;
   m_initializationCompleted=false;
+  m_infoTabJobRunning = false;
   m_systemUpgradeDialog = false;
   m_refreshPackageLists = false;
   m_cic = NULL;

@@ -207,6 +207,14 @@ private:
   QString m_cachedPackageInInfo;  //Used in Info tab
   QString m_cachedPackageInFiles; //Used in Files tab
 
+  //Info tab background job state
+  QString m_targetPackageInInfo;
+  QString m_runningPackageInInfo;
+  QString m_pendingPackageInInfo;
+  std::unique_ptr<PackageRepository::PackageData> m_pendingPackageDataInInfo;
+  QMap<QString, OutdatedPackageInfo> m_pendingOutdatedInInfo;
+  bool m_infoTabJobRunning;
+
   QSet<QString> * m_unrequiredPackageList;
 
   QStringList m_listOfVisitedPackages;
@@ -372,6 +380,9 @@ private slots:
   //TabWidget methods
   void refreshTabInfo(QString pkgName);
   void refreshTabInfo(bool clearContents=false, bool neverQuit=false);
+  void resetInfoTabRequest();
+  void startInfoTabJob();
+  void infoTabReady();
   void refreshTabFiles(bool clearContents=false, bool neverQuit=false);
   void onDoubleClickPackageList();
   void changedTabIndex();

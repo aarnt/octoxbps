@@ -46,6 +46,7 @@ void PackageTreeView::init()
   setSelectionMode(QAbstractItemView::ExtendedSelection);
   setEditTriggers(QAbstractItemView::NoEditTriggers);
   setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
+  setUniformRowHeights(true);
   setAllColumnsShowFocus( true );
   setSortingEnabled( true );
   setIndentation( 0 );

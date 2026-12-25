@@ -203,6 +203,26 @@ void PackageModel::endResetRepository()
   const QList<PackageRepository::PackageData*>& data = m_packageRepo.getPackageList(m_filterPackagesNotInThisGroup);
   m_listOfPackages.reserve(data.size());
 
+  const QString filterPattern = m_filterRegExp.pattern();
+  QString plainSearch;
+
+  // Fast path for simple searches: avoid the regex engine on every package
+  if (filterPattern.startsWith("\\S*") && filterPattern.endsWith("\\S*") &&
+      filterPattern.size() > 6)
+  {
+    const QString middle = filterPattern.mid(3, filterPattern.size() - 6);
+    bool isPlain = !middle.isEmpty();
+
+    for (int i = 0; i < middle.size() && isPlain; ++i)
+    {
+      const QChar ch = middle.at(i);
+      if (!ch.isLetterOrNumber() && ch != '-' && ch != '_')
+        isPlain = false;
+    }
+
+    if (isPlain) plainSearch = middle;
+  }
+
   for (QList<PackageRepository::PackageData*>::const_iterator it = data.begin(); it != data.end(); ++it)
   {
     //if (m_filterPackagesNotInstalled && (*it)->installed()) continue;
@@ -210,40 +230,39 @@ void PackageModel::endResetRepository()
 
     if (!m_filterPackagesNotInThisRepo.isEmpty() && (*it)->repository != m_filterPackagesNotInThisRepo) continue;
 
-    if (m_filterRegExp.pattern().isEmpty()) {
+    if (filterPattern.isEmpty()) {
       m_listOfPackages.push_back(*it);
       if ((*it)->installed()) m_installedPackagesCount++;
     }
     else {
-      QRegularExpressionMatch match;
+      bool matches = false;
 
       switch (m_filterColumn) {
       case ctn_PACKAGE_NAME_COLUMN:
-        match = m_filterRegExp.match((*it)->name);
-        if (match.hasMatch()) //m_filterRegExp.indexIn((*it)->name) != -1)
-        {
-          m_listOfPackages.push_back(*it);
-          if ((*it)->installed()) m_installedPackagesCount++;
-        }
+        matches = plainSearch.isEmpty()
+            ? m_filterRegExp.match((*it)->name).hasMatch()
+            : (*it)->name.contains(plainSearch, Qt::CaseInsensitive);
         break;
       case ctn_PACKAGE_DESCRIPTION_FILTER_NO_COLUMN:
-        match = m_filterRegExp.match((*it)->comment);
-        if (match.hasMatch()) //(m_filterRegExp.indexIn((*it)->comment) != -1)
-        {
-          m_listOfPackages.push_back(*it);
-          if ((*it)->installed()) m_installedPackagesCount++;
-        }
+        matches = plainSearch.isEmpty()
+            ? m_filterRegExp.match((*it)->comment).hasMatch()
+            : (*it)->comment.contains(plainSearch, Qt::CaseInsensitive);
         break;
       default:
+        matches = true;
+      }
+
+      if (matches)
+      {
         m_listOfPackages.push_back(*it);
         if ((*it)->installed()) m_installedPackagesCount++;
       }
     }
   }
 
-  m_columnSortedlistOfPackages.reserve(data.size());
   m_columnSortedlistOfPackages = m_listOfPackages;
-  sort();
+  if (m_sortColumn != ctn_PACKAGE_NAME_COLUMN)
+    sort();
   endResetModel();
 }
 

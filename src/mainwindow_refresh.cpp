@@ -33,6 +33,7 @@
 #include "src/ui/octoxbpstabinfo.h"
 
 #include <QTimer>
+#include <QSignalBlocker>
 #include <QLabel>
 #include <QProgressBar>
 #include <QComboBox>
@@ -839,6 +840,7 @@ void MainWindow::refreshTabInfo(QString pkgName)
   if (package == NULL)
     return;
 
+  resetInfoTabRequest();
   CPUIntensiveComputing cic;
   QTextBrowser *text = ui->twProperties->widget(
         ctn_TABINDEX_INFORMATION)->findChild<QTextBrowser*>("textBrowser");
@@ -856,6 +858,10 @@ void MainWindow::refreshTabInfo(QString pkgName)
 
 /*
  * Re-populates the HTML view with selected package's information (tab ONE)
+ *
+ * Formatting package info runs xbps-query commands, so it is done in a worker
+ * thread. Only one job runs at a time and only the latest request is kept,
+ * which prevents lag while the user types in the filter line edit.
  */
 void MainWindow::refreshTabInfo(bool clearContents, bool neverQuit)
 {
@@ -863,8 +869,20 @@ void MainWindow::refreshTabInfo(bool clearContents, bool neverQuit)
      (ui->twProperties->currentIndex() != ctn_TABINDEX_INFORMATION || !isPropertiesTabWidgetVisible() || !m_initializationCompleted)) return;
 
   QItemSelectionModel*const selectionModel = ui->tvPackages->selectionModel();
-  if (clearContents || selectionModel == NULL ||
-      selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).count() == 0)
+  QModelIndex item;
+
+  if (selectionModel != NULL &&
+      selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).count() > 0)
+  {
+    item = selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).first();
+  }
+  else if (ui->tvPackages->currentIndex().isValid())
+  {
+    item = m_packageModel->index(ui->tvPackages->currentIndex().row(),
+                                 PackageModel::ctn_PACKAGE_NAME_COLUMN, QModelIndex());
+  }
+
+  if (clearContents || selectionModel == NULL || !item.isValid())
   {
     QTextBrowser *text =
         ui->twProperties->widget(ctn_TABINDEX_INFORMATION)->findChild<QTextBrowser*>("textBrowser");
@@ -875,45 +893,108 @@ void MainWindow::refreshTabInfo(bool clearContents, bool neverQuit)
     }
 
     m_cachedPackageInInfo = "";
+    resetInfoTabRequest();
     return;
   }
 
-  QModelIndex item = selectionModel->selectedRows(PackageModel::ctn_PACKAGE_NAME_COLUMN).first();
   const PackageRepository::PackageData*const package = m_packageModel->getData(item);
   if (package == NULL) {
     assert(false);
     return;
   }
 
-  //If we are trying to refresh an already displayed package...
-  if (m_cachedPackageInInfo == package->repository+"#"+package->name+"#"+package->version)
+  const QString packageKey = package->repository+"#"+package->name+"#"+package->version;
+  m_targetPackageInInfo = packageKey;
+
+  if (m_cachedPackageInInfo == packageKey)
   {
-    if (neverQuit)
-    {
-      changeTabWidgetPropertiesIndex(ctn_TABINDEX_INFORMATION);
-    }
-
-    return;
+    //Already displayed: drop any queued request for another package
+    m_pendingPackageInInfo = "";
+    m_pendingPackageDataInInfo.reset();
   }
-
-  CPUIntensiveComputing cic;
-
-  /* Appends all info from the selected package! */
-  QTextBrowser *text = ui->twProperties->widget(
-        ctn_TABINDEX_INFORMATION)->findChild<QTextBrowser*>("textBrowser");
-  if (text)
+  else if (m_infoTabJobRunning && m_runningPackageInInfo == packageKey)
   {
-    text->clear();
-    text->setHtml(OctoXBPSTabInfo::formatTabInfo(*package, *m_outdatedList));
-    text->scrollToAnchor(OctoXBPSTabInfo::anchorBegin);
+    //Already being loaded: drop any queued request for another package
+    m_pendingPackageInInfo = "";
+    m_pendingPackageDataInInfo.reset();
   }
+  else if (!(m_infoTabJobRunning && m_pendingPackageInInfo == packageKey))
+  {
+    m_pendingPackageInInfo = packageKey;
+    m_pendingPackageDataInInfo.reset(new PackageRepository::PackageData(*package));
+    m_pendingOutdatedInInfo = *m_outdatedList;
 
-  m_cachedPackageInInfo = package->repository+"#"+package->name+"#"+package->version;
+    if (!m_infoTabJobRunning)
+      startInfoTabJob();
+  }
 
   if (neverQuit)
   {
     changeTabWidgetPropertiesIndex(ctn_TABINDEX_INFORMATION);
   }
+}
+
+/*
+ * Drops the queued Info tab request and makes any running job stale
+ */
+void MainWindow::resetInfoTabRequest()
+{
+  m_targetPackageInInfo = "";
+  m_pendingPackageInInfo = "";
+  m_pendingPackageDataInInfo.reset();
+  m_pendingOutdatedInInfo.clear();
+}
+
+/*
+ * Starts the Info tab worker for the latest queued package
+ */
+void MainWindow::startInfoTabJob()
+{
+  if (m_infoTabJobRunning || !m_pendingPackageDataInInfo) return;
+
+  m_infoTabJobRunning = true;
+  m_runningPackageInInfo = m_pendingPackageInInfo;
+
+  PackageRepository::PackageData package = *m_pendingPackageDataInInfo;
+  QMap<QString, OutdatedPackageInfo> outdatedPackages = m_pendingOutdatedInInfo;
+
+  m_pendingPackageInInfo = "";
+  m_pendingPackageDataInInfo.reset();
+  m_pendingOutdatedInInfo.clear();
+
+  disconnect(&g_fwTabInfo, SIGNAL(finished()), this, SLOT(infoTabReady()));
+  g_fwTabInfo.setFuture(QtConcurrent::run(getTabInfoHtml, package, outdatedPackages));
+  connect(&g_fwTabInfo, SIGNAL(finished()), this, SLOT(infoTabReady()));
+}
+
+/*
+ * Shows the Info tab HTML when the worker finishes
+ */
+void MainWindow::infoTabReady()
+{
+  m_infoTabJobRunning = false;
+  const QString finishedPackageKey = m_runningPackageInInfo;
+  m_runningPackageInInfo = "";
+
+  disconnect(&g_fwTabInfo, SIGNAL(finished()), this, SLOT(infoTabReady()));
+  const QString html = g_fwTabInfo.result();
+
+  if (!finishedPackageKey.isEmpty() && finishedPackageKey == m_targetPackageInInfo)
+  {
+    QTextBrowser *text = ui->twProperties->widget(
+          ctn_TABINDEX_INFORMATION)->findChild<QTextBrowser*>("textBrowser");
+    if (text)
+    {
+      text->clear();
+      text->setHtml(html);
+      text->scrollToAnchor(OctoXBPSTabInfo::anchorBegin);
+    }
+
+    m_cachedPackageInInfo = finishedPackageKey;
+  }
+
+  if (m_pendingPackageDataInInfo)
+    startInfoTabJob();
 }
 
 /*
@@ -1160,7 +1241,8 @@ void MainWindow::refreshTabFiles(bool clearContents, bool neverQuit)
  */
 void MainWindow::reapplyPackageFilter()
 {
-  clearTabsInfoOrFiles();
+  if (ui->twProperties->currentIndex() == ctn_TABINDEX_FILES)
+    clearTabsInfoOrFiles();
 
   if (!isSearchByFileSelected())
   {
@@ -1187,10 +1269,19 @@ void MainWindow::reapplyPackageFilter()
     if (numPkgs == 0)
       tvPackagesSelectionChanged(QItemSelection(),QItemSelection());
 
-    ui->tvPackages->selectionModel()->clear();
-    QModelIndex mi = m_packageModel->index(0, PackageModel::ctn_PACKAGE_NAME_COLUMN, QModelIndex());
-    ui->tvPackages->setCurrentIndex(mi);
-    ui->tvPackages->scrollTo(mi);
+    {
+      QSignalBlocker blocker(ui->tvPackages->selectionModel());
+      ui->tvPackages->selectionModel()->clear();
+      QModelIndex mi = m_packageModel->index(0, PackageModel::ctn_PACKAGE_NAME_COLUMN, QModelIndex());
+      ui->tvPackages->setCurrentIndex(mi);
+      ui->tvPackages->scrollTo(mi);
+    }
+
+    ui->tvPackages->viewport()->update();
+    tvPackagesSelectionChanged(QItemSelection(), QItemSelection());
+
+    if (ui->twProperties->currentIndex() == ctn_TABINDEX_INFORMATION)
+      refreshTabInfo(false, false);
   }
   //If we are using "Search By file...
   else
