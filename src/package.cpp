@@ -323,6 +323,57 @@ TransactionInfo Package::getTargetUpgradeList(const QString &pkgName)
 }
 
 /*
+ * Retrieves the list of targets needed to reinstall a given package
+ */
+TransactionInfo Package::getTargetReinstallList(const QString &pkgName)
+{
+  QString targets = UnixCommand::getTargetReinstallList(pkgName);
+  QString pkg;
+  QStringList infoTuples = targets.split(QRegularExpression("\\n"), Qt::SkipEmptyParts);
+  TransactionInfo res;
+  res.packages = new QStringList();
+  int pos;
+  QString strSum;
+  double number = 0;
+  double sum=0;
+
+  foreach(QString infoTuple, infoTuples)
+  {
+    QStringList t = infoTuple.split(" ");
+    pkg = t.at(0);
+    pos = pkg.lastIndexOf("-");
+    pkg = pkg.left(pos);
+    res.packages->append(pkg);
+
+    if (t.size() == 5){
+      QString ds = t.at(4);
+      number = ds.toDouble() / 1024;
+    }
+
+    if (t.size() == 6){
+      QString ds = t.at(5);
+      number = ds.toDouble() / 1024;
+    }
+
+    sum += number;
+  }
+
+  if (sum > 1024)
+  {
+    sum /= 1024;
+    strSum = QString::number(sum, 'f', 2) + "MB";
+  }
+  else
+  {
+    strSum = QString::number(sum, 'f', 2) + "KB";
+  }
+
+  res.sizeToDownload = strSum;
+  res.packages->sort();
+  return res;
+}
+
+/*
  * Retrieves the list of targets needed to be removed with the given package
  */
 QStringList *Package::getTargetRemovalList(const QString &pkgName)

@@ -132,3 +132,11 @@ TransactionInfo getTargetUpgradeList(const QString& pkgName)
 {
   return Package::getTargetUpgradeList(pkgName);
 }
+
+/*
+ * Starts the non blocking 'xbps-install -f -n -Rs'
+ */
+TransactionInfo getTargetReinstallList(const QString& pkgName)
+{
+  return Package::getTargetReinstallList(pkgName);
+}

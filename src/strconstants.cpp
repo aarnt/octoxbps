@@ -396,6 +396,10 @@ QString StrConstants::getInstallingPackages(){
   return QObject::tr("Installing selected packages...");
 }
 
+QString StrConstants::getReinstallingPackages(){
+  return QObject::tr("Reinstalling selected packages...");
+}
+
 QString StrConstants::getRemovingPackages(){
   return QObject::tr("Removing selected packages...");
 }
@@ -437,12 +441,20 @@ QString StrConstants::getRetrievePackage(){
   return QObject::tr("The following package needs to be retrieved");
 }
 
+QString StrConstants::getReinstallPackage(){
+  return QObject::tr("The following package will be reinstalled");
+}
+
 QString StrConstants::getRemovePackage(){
   return QObject::tr("The following package will be removed");
 }
 
 QString StrConstants::getRetrievePackages(int retrievePackagesCount){
   return QObject::tr("The following %n packages need to be retrieved", 0, retrievePackagesCount);
+}
+
+QString StrConstants::getReinstallPackages(int reinstallPackagesCount){
+  return QObject::tr("The following %n packages will be reinstalled", 0, reinstallPackagesCount);
 }
 
 QString StrConstants::getRemovePackages(int removePackagesCount){
@@ -593,6 +605,10 @@ QString StrConstants::getTransactionInstallText(){
   return QObject::tr("To be installed");
 }
 
+QString StrConstants::getTransactionReinstallText(){
+  return QObject::tr("To be reinstalled");
+}
+
 QString StrConstants::getTransactionRemoveText(){
   return QObject::tr("To be removed");
 }
@@ -603,6 +619,10 @@ QString StrConstants::getRemove(){
 
 QString StrConstants::getInstall(){
   return QObject::tr("install");
+}
+
+QString StrConstants::getReinstall(){
+  return QObject::tr("reinstall");
 }
 
 QString StrConstants::getRemoveItem(){

@@ -258,17 +258,22 @@ private:
   void tvTransactionRowsChanged(const QModelIndex& parent);
   QStandardItem * getRemoveTransactionParentItem();
   QStandardItem * getInstallTransactionParentItem();
+  QStandardItem * getReinstallTransactionParentItem();
 
   bool isPackageInInstallTransaction(const QString &pkgName);
+  bool isPackageInReinstallTransaction(const QString &pkgName);
   bool isPackageInRemoveTransaction(const QString &pkgName);
 
   void insertRemovePackageIntoTransaction(const QString &pkgName);
   void insertInstallPackageIntoTransaction(const QString &pkgName);
+  void insertReinstallPackageIntoTransaction(const QString &pkgName);
   void removePackagesFromRemoveTransaction();
   void removePackagesFromInstallTransaction();
+  void removePackagesFromReinstallTransaction();
   int getNumberOfTobeRemovedPackages();
   QString getTobeRemovedPackages();
   QString getTobeInstalledPackages();
+  QString getTobeReinstalledPackages();
   void initTabTransaction();
 
   //Tab Output related methods
@@ -385,6 +390,8 @@ private slots:
   bool doRemovePacmanLockFile();
   void doPreInstall();
   void doInstall();
+  void doPreReinstall();
+  void doReinstall();
   void doCleanCache();
   void doSyncDatabase();
   void disableTransactionActions();
@@ -405,6 +412,7 @@ private slots:
 
   void insertIntoRemovePackage();
   void insertIntoInstallPackage();
+  void insertIntoReinstallPackage();
   //void insertIntoInstallPackageOptDeps(const QString &packageName);
   //bool insertIntoRemovePackageDeps(const QStringList &dependencies);
   void insertGroupIntoRemovePackage();

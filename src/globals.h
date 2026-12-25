@@ -50,6 +50,7 @@ inline QFutureWatcher<TransactionInfo> g_fwTargetUpgradeList;
 
 QString showPackageInformation(QString pkgName);
 TransactionInfo getTargetUpgradeList(const QString &pkgName);
+TransactionInfo getTargetReinstallList(const QString &pkgName);
 QList<PackageListData> * searchPkgPackages();
 QSet<QString> * searchUnrequiredXBPSPackages();
 QList<PackageListData> * searchForeignPackages();

@@ -337,6 +337,18 @@
     <string>Install</string>
    </property>
   </action>
+  <action name="actionReinstall">
+   <property name="icon">
+    <iconset resource="../resources.qrc">
+     <normaloff>:/resources/images/refresh.png</normaloff>:/resources/images/refresh.png</iconset>
+   </property>
+   <property name="text">
+    <string>Reinstall</string>
+   </property>
+   <property name="toolTip">
+    <string>Reinstall</string>
+   </property>
+  </action>
   <action name="actionRemove">
    <property name="icon">
     <iconset resource="../resources.qrc">

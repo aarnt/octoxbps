@@ -348,6 +348,23 @@ QByteArray UnixCommand::getTargetUpgradeList(const QString &pkgName)
 }
 
 /*
+ * Retrieves the list of targets needed to reinstall a given package
+ */
+QByteArray UnixCommand::getTargetReinstallList(const QString &pkgName)
+{
+  QString args;
+  QByteArray res = "";
+
+  if(!pkgName.isEmpty())
+  {
+    args = "install -f -n -Rs " + pkgName;
+    res = performQuery(args);
+  }
+
+  return res;
+}
+
+/*
  * Given a package name, retrieves the list of all targets needed for its removal
  */
 QByteArray UnixCommand::getTargetRemovalList(const QString &pkgName)

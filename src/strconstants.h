@@ -118,6 +118,7 @@ public:
   static QString getIsUpToDate();
   static QString getSystemUpgrade();
   static QString getInstallingPackages();
+  static QString getReinstallingPackages();
   static QString getRemovingPackages();
   static QString getRemovingAndInstallingPackages();
   static QString getChooseATerminal();
@@ -128,8 +129,10 @@ public:
   static QString geRetrievingPackage();
   static QString getTotalDownloadSize();
   static QString getRetrievePackage();
+  static QString getReinstallPackage();
   static QString getRemovePackage();
   static QString getRetrievePackages(int retrievePackagesCount);
+  static QString getReinstallPackages(int reinstallPackagesCount);
   static QString getRemovePackages(int removePackagesCount);
   static QString getWarnHoldPkgFound() ;
   static QString getWarnTransactionAborted() ;
@@ -165,9 +168,11 @@ public:
   static QString getFileChooserTitle();
   static QString getThisIsNotATextFile();
   static QString getTransactionInstallText();
+  static QString getTransactionReinstallText();
   static QString getTransactionRemoveText();
   static QString getRemove();
   static QString getInstall();
+  static QString getReinstall();
   static QString getRemoveItem();
   static QString getRemoveItems();
   static QString getPressCtrlAToSelectAll();

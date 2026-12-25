@@ -707,6 +707,14 @@ void MainWindow::execContextMenuPackages(QPoint point)
     QMenu* menu = new QMenu(this);
 
     QModelIndexList selectedRows = selectionModel->selectedRows();
+    bool allInstalled = true;
+    foreach(QModelIndex item, selectedRows)
+    {
+      const PackageRepository::PackageData*const package = m_packageModel->getData(item);
+      if (package == NULL || package->installed() == false)
+        allInstalled = false;
+    }
+
     if (selectedRows.count() == 1) // enable entry "browse installed files" ?
     {
       QModelIndex item = selectedRows.at(0);
@@ -716,10 +724,20 @@ void MainWindow::execContextMenuPackages(QPoint point)
         menu->addAction(m_actionPackageInfo);
       }
 
+      if (package && allInstalled)
+      {
+        menu->addAction(ui->actionReinstall);
+      }
+
       if (package){
         menu->addAction(ui->actionFindFileInPackage);
         menu->addSeparator();
       }
+    }
+    else if (selectedRows.count() > 1 && allInstalled)
+    {
+      menu->addAction(ui->actionReinstall);
+      menu->addSeparator();
     }
 
     bool allInstallable = true;
@@ -960,6 +978,8 @@ void MainWindow::execContextMenuTransaction(QPoint point)
   if ((tvTransaction->currentIndex() == getRemoveTransactionParentItem()->index() &&
       tvTransaction->model()->hasChildren(tvTransaction->currentIndex())) ||
       (tvTransaction->currentIndex() == getInstallTransactionParentItem()->index() &&
+            tvTransaction->model()->hasChildren(tvTransaction->currentIndex())) ||
+      (tvTransaction->currentIndex() == getReinstallTransactionParentItem()->index() &&
             tvTransaction->model()->hasChildren(tvTransaction->currentIndex())))
   {
     QMenu menu(this);
@@ -970,6 +990,7 @@ void MainWindow::execContextMenuTransaction(QPoint point)
   }
   else if (tvTransaction->currentIndex() != getRemoveTransactionParentItem()->index() &&
            tvTransaction->currentIndex() != getInstallTransactionParentItem()->index() &&
+           tvTransaction->currentIndex() != getReinstallTransactionParentItem()->index() &&
            tvTransaction->currentIndex().isValid())
   {
     QMenu menu(this);
